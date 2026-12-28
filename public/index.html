@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RELAY: THE HEIST</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="terminal">
+    <header class="topbar">
+      <div class="brand">RELAY <span class="divider">//</span> COMMS TERMINAL</div>
+      <div id="wanted-badge" class="wanted hidden">[*----]</div>
+    </header>
+
+    <section id="screen-brief" class="panel">
+      <div class="kicker">VAULT CHANNEL OPEN</div>
+      <h1>RELAY: THE HEIST</h1>
+      <p class="lead">
+        The crew is inside the vault and the clock is ticking. Clear all 40 comms checks
+        across 3 phases before the perimeter locks down.
+      </p>
+      <ul class="rules">
+        <li><strong>Check window:</strong> 5.0 seconds per transmission</li>
+        <li><strong>Getaway window:</strong> 60 seconds total</li>
+        <li><strong>One slip:</strong> Line goes dead immediately</li>
+      </ul>
+      <div class="actions">
+        <button id="btn-start" class="btn primary" type="button">Start Heist</button>
+        <a class="handout-link" href="/radio.tar.gz" download>Recovered Comms Unit (radio.tar.gz)</a>
+      </div>
+    </section>
+
+    <section id="screen-active" class="panel hidden">
+      <div class="status-row">
+        <span id="phase-label" class="phase-pill">The take</span>
+        <span id="round-counter" class="counter">Round 1 / 40</span>
+      </div>
+
+      <div class="timers">
+        <div class="timer-block">
+          <div class="timer-meta">
+            <span>CHECK TIMER</span>
+            <span id="round-time-text">5.0s</span>
+          </div>
+          <div class="bar-track">
+            <div id="round-bar" class="bar-fill"></div>
+          </div>
+        </div>
+        <div class="timer-block">
+          <div class="timer-meta">
+            <span>GETAWAY WINDOW</span>
+            <span id="total-time-text">60.0s</span>
+          </div>
+          <div class="bar-track">
+            <div id="total-bar" class="bar-fill accent"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prompt-label">INCOMING TRANSMISSION</div>
+      <pre id="prompt-box" class="prompt-box"></pre>
+
+      <form id="answer-form" class="answer-form" autocomplete="off">
+        <input
+          id="answer-input"
+          class="answer-input"
+          type="text"
+          placeholder="Enter response..."
+          spellcheck="false"
+          autocomplete="off"
+        />
+        <button id="btn-submit" class="btn primary" type="submit">Submit</button>
+      </form>
+    </section>
+
+    <section id="screen-busted" class="panel hidden state-busted">
+      <div class="kicker danger">CONNECTION TERMINATED</div>
+      <h2 id="busted-title">Busted.</h2>
+      <p id="busted-detail" class="lead">
+        Missed check or wrong response. The perimeter locked down.
+      </p>
+      <div class="actions">
+        <button id="btn-retry" class="btn primary" type="button">Try Again</button>
+      </div>
+    </section>
+
+    <section id="screen-escaped" class="panel hidden state-escaped">
+      <div class="kicker success">PERIMETER CLEARED</div>
+      <h2 id="escaped-title">Clean getaway. Here's your cut:</h2>
+      <pre id="flag-box" class="flag-box"></pre>
+      <div class="actions">
+        <button id="btn-play-again" class="btn secondary" type="button">Run Another Channel</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

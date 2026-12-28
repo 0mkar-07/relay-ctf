@@ -323,26 +323,38 @@ def solve_http(
     guess_phase3: bool = False,
     tamper_token: bool = False,
     timeout: float = 15.0,
+    verbose: bool = False,
 ) -> Tuple[bool, str, float]:
     """Solve all 40 rounds over HTTP and return (success, flag_or_message, elapsed_s)."""
     base = base_url.rstrip("/")
     start = time.monotonic()
 
+    if verbose:
+        print(f"[*] Connecting to {base} ...", flush=True)
+
     status, data = _post_json(f"{base}/api/start", {}, timeout=timeout)
     if status != 200 or data.get("status") != "active":
-        return False, data.get("message", "Busted."), time.monotonic() - start
+        msg = data.get("message", "Busted.")
+        if verbose:
+            print(f"[!] Failed to start: {msg}", flush=True)
+        return False, msg, time.monotonic() - start
 
     p2_tokens: List[str] = []
     p3_c: Optional[int] = None
 
     while True:
         round_num = int(data["round"])
+        total_rounds = int(data.get("total_rounds", TOTAL_ROUNDS))
+        phase_name = data.get("phase", "")
         prompt = data["prompt"]
         session = data["session"]
 
         if sleep_on_round and round_num == sleep_on_round[0]:
+            if verbose:
+                print(f"[*] Sleeping {sleep_on_round[1]:.1f}s on round {round_num} ...", flush=True)
             time.sleep(sleep_on_round[1])
 
+        r_t0 = time.perf_counter()
         if round_num <= ROUNDS_P1:
             ans = solve_phase1(prompt)
         elif round_num <= ROUNDS_P1 + ROUNDS_P2:
@@ -353,10 +365,15 @@ def solve_http(
         else:
             if p3_c is None:
                 p3_c = derive_phase3_increment(p2_tokens)
+                if verbose:
+                    print(f"[*] Derived Phase 3 increment c = {p3_c}", flush=True)
             ans = solve_phase3(prompt, p3_c)
+        solve_ms = (time.perf_counter() - r_t0) * 1000.0
 
         if tamper_token:
             session = _flip_token_char(session)
+            if verbose:
+                print(f"[*] Tampering session token on round {round_num}", flush=True)
 
         status, data = _post_json(
             f"{base}/api/answer",
@@ -366,9 +383,29 @@ def solve_http(
         elapsed = time.monotonic() - start
 
         if data.get("status") == "escaped" and status == 200:
+            if verbose:
+                print(
+                    f"[+] Round {round_num:>2}/{total_rounds} [{phase_name}] "
+                    f"solved in {solve_ms:.1f}ms -> ESCAPED ({elapsed:.2f}s total)",
+                    flush=True,
+                )
             return True, data.get("flag", ""), elapsed
         if status != 200 or data.get("status") != "active":
-            return False, data.get("message", "Busted."), elapsed
+            msg = data.get("message", "Busted.")
+            if verbose:
+                print(
+                    f"[!] Round {round_num:>2}/{total_rounds} [{phase_name}] "
+                    f"-> {msg} ({elapsed:.2f}s total)",
+                    flush=True,
+                )
+            return False, msg, elapsed
+
+        if verbose:
+            print(
+                f"[+] Round {round_num:>2}/{total_rounds} [{phase_name}] "
+                f"ans={ans} ({solve_ms:.1f}ms, {elapsed:.2f}s elapsed)",
+                flush=True,
+            )
 
 
 def main() -> None:
@@ -378,6 +415,7 @@ def main() -> None:
     parser.add_argument("--sleep-secs", type=float, default=6.0, help="Seconds to sleep")
     parser.add_argument("--guess-p3", action="store_true", help="Send dummy guesses in Phase 3")
     parser.add_argument("--tamper-token", action="store_true", help="Corrupt the session token before submitting")
+    parser.add_argument("--quiet", action="store_true", help="Suppress per-round progress output")
     args = parser.parse_args()
 
     sleep_cfg = (args.sleep_round, args.sleep_secs) if args.sleep_round else None
@@ -386,6 +424,7 @@ def main() -> None:
         sleep_on_round=sleep_cfg,
         guess_phase3=args.guess_p3,
         tamper_token=args.tamper_token,
+        verbose=not args.quiet,
     )
     print(f"success={ok} elapsed={elapsed:.3f}s output={msg}")
     if not ok:

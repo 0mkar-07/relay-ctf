@@ -60,6 +60,10 @@
     totalBar.style.width = `${tPct}%`;
     roundBar.classList.toggle("danger", rPct < 30);
     totalBar.classList.toggle("danger", tPct < 20);
+
+    if (sessionToken && (rLeft <= 0 || tLeft <= 0)) {
+      showBusted("Busted.");
+    }
   }
 
   function applyRound(data) {

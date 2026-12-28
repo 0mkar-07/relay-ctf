@@ -4,7 +4,7 @@ import json
 import sys
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 ROOT_DIR = str(Path(__file__).resolve().parent.parent)
 if ROOT_DIR not in sys.path:
@@ -33,7 +33,10 @@ def _busted(status: int = 403) -> tuple[int, dict]:
 
 class handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
-        path = urlparse(self.path).path.rstrip("/")
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/")
+        qs = parse_qs(parsed.query)
+        route = (qs.get("route") or [""])[0].strip("/")
 
         raw_len = self.headers.get("Content-Length")
         body = b""
@@ -49,12 +52,12 @@ class handler(BaseHTTPRequestHandler):
             if content_len > 0:
                 body = self.rfile.read(content_len)
 
-        if path == "/api/start":
+        if path == "/api/start" or route == "start":
             status, payload = api_start.handle_start()
             _send_json(self, status, payload)
             return
 
-        if path == "/api/answer":
+        if path == "/api/answer" or route == "answer":
             if not body:
                 _send_json(self, *_busted(400))
                 return

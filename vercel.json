@@ -1,8 +1,7 @@
 {
   "regions": ["bom1"],
   "routes": [
-    { "src": "/api/start", "dest": "/api/start.py" },
-    { "src": "/api/answer", "dest": "/api/answer.py" },
+    { "src": "/api/(.*)", "dest": "/api/index.py" },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/public/$1" }
   ]
